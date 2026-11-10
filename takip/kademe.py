@@ -23,6 +23,11 @@ ILLER = [
 
 # Merkezi kurumların ilanlarında çoğu zaman il adı hiç geçmiyor ama kadro merkezde, yani Ankara'da oluyor.
 # Kurum listesinde olmayan bir "Bakanlığı/Başkanlığı" ilanını da bu yüzden muhtemel Ankara sayıyoruz.
+# İncele kademesi "emin olamadık" demek; ama hiç ilan olmayan duyurular (nakil, tören...) bu kapıdan girmesin diye
+# başlığın bir alım ilanına benzemesini şart koşuyoruz.
+# Tek başına "ilan" yetmiyor: "taşınmaz kiraya verilme ilanı", "genel kurul ilanı" da ilan.
+_ILAN_GIBI = re.compile(r"alım|alımı|alacak|istihdam|atanmak üzere")
+
 _MERKEZI_KURUM = re.compile(r"bakanlığı|başkanlığı|genel müdürlüğü|kurumu|kurulu|sayıştay|yargıtay|danıştay")
 
 
@@ -75,12 +80,19 @@ def degerlendir(ilan: Ilan, profil: dict) -> Degerlendirme:
     metin_var = len(metin) > 300  # Kısa metin genelde sadece özet; şart tespiti için yetersiz.
 
     elenen = _herhangi(baslik, profil["eleme_basliklari"])
+    # Çok unvanlı ilanlarda ("Zabıt Kâtibi, Mübaşir, Koruma ve Güvenlik Görevlisi...") başlıkta uygun bir unvan da
+    # geçiyorsa ilanı elemiyoruz; içindeki uygun kadro kaçmasın.
+    # Genel kalıplar ("re:memur...", "tekniker") bu hakkı vermiyor; yoksa "hat bakım onarım memuru" da kurtulurdu.
+    belirgin = profil["bilisim_unvanlari"] + [u for u in profil["buro_unvanlari"] if not u.startswith("re:") and u != "tekniker"]
+    if elenen and _herhangi(baslik, belirgin):
+        elenen = []
     if elenen:
         return Degerlendirme("D", [f"başlıkta '{elenen[0]}' geçiyor"])
 
     il, il_kaynagi = il_tespit(ilan, profil)
     hedef_ilde = il in profil["hedef_iller"]
 
+    ilan_gibi = bool(_ILAN_GIBI.search(baslik))
     bilisim = _herhangi(tum, profil["bilisim_unvanlari"])
     buro = _herhangi(tum, profil["buro_unvanlari"])
 
@@ -92,7 +104,7 @@ def degerlendir(ilan: Ilan, profil: dict) -> Degerlendirme:
 
     if not metin_var:
         # Metni okuyamadıysak sadece başlığa güvenebiliriz; hedef ildeki makul ilanları elle bakılsın diye gönderiyoruz.
-        if hedef_ilde and (bilisim or buro or "sözleşmeli personel" in baslik or "personel alım" in baslik):
+        if hedef_ilde and ilan_gibi:
             return Degerlendirme("INCELE", gerekce + ["ilan metni okunamadı, şartlar doğrulanmadı"], [], il)
         return Degerlendirme("D", gerekce + ["metin yok, başlık ilgisiz ya da hedef il dışı"], [], il)
 
@@ -101,7 +113,7 @@ def degerlendir(ilan: Ilan, profil: dict) -> Degerlendirme:
         # Hiçbir düzey geçmiyorsa kadro tablosu resim ya da ek dosyadadır; bu "yok" değil "bilinmiyor" demek.
         if re.search(r"(?<!\w)(lisans|ortaöğretim|lise|yüksek ?okul)", metin):
             return Degerlendirme("D", gerekce + ["ön lisans kadrosu yok"], [], il)
-        if hedef_ilde and (bilisim or buro):
+        if hedef_ilde and ilan_gibi and (bilisim or buro):
             return Degerlendirme("INCELE", gerekce + ["öğrenim düzeyi metinde yok (kadro tablosu ekte olabilir)"], [], il)
         return Degerlendirme("D", gerekce + ["öğrenim düzeyi belirsiz, hedef il dışı"], [], il)
     gerekce.append("✅ Ön lisans")
@@ -135,7 +147,7 @@ def degerlendir(ilan: Ilan, profil: dict) -> Degerlendirme:
 
     if not bolum_uygun:
         # Ön lisans var ama bölüm şartımız metinden çıkmadı; başka bölüme açık bir kadro olabilir.
-        if hedef_ilde and (bilisim or buro):
+        if hedef_ilde and ilan_gibi and (bilisim or buro):
             return Degerlendirme("INCELE", gerekce + ["bölüm şartı doğrulanamadı"], uyari, il)
         return Degerlendirme("D", gerekce + ["bölüm şartı tutmuyor"], uyari, il)
 
@@ -143,7 +155,7 @@ def degerlendir(ilan: Ilan, profil: dict) -> Degerlendirme:
         return Degerlendirme("A", gerekce, uyari, il)
     if hedef_ilde and buro:
         return Degerlendirme("B", gerekce, uyari, il)
-    if hedef_ilde:
+    if hedef_ilde and ilan_gibi:
         # Bölüm uygun ama unvanı tanıyamadık (ör. "sözleşmeli personel" diye genel yazılmış); elle bakılsın.
         return Degerlendirme("INCELE", gerekce + ["unvan tanınamadı"], uyari, il)
     if bilisim:

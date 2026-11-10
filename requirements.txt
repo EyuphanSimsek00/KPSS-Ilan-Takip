@@ -5,3 +5,4 @@ pdfplumber
 pyyaml
 python-dotenv
 pytest
+truststore

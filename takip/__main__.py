@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 from . import db as vt
 from . import mesaj, telegram
 from .kademe import degerlendir
-from .kaynaklar import KAYNAKLAR, resmigazete
+from .kaynaklar import KAYNAKLAR, genel, resmigazete
 from .metin import iceriyor_mu, tr_kucuk
 from .model import Degerlendirme, Ilan
 
@@ -83,10 +83,11 @@ class Gonderici:
         telegram.gonder(metin)
 
 
-def kaynak_tara(ad: str, modul, ayar: dict, db, gonder) -> list[Ilan]:
+def kaynak_tara(ad: str, modul, ayar: dict, db, gonder) -> tuple[list[Ilan], bool]:
     try:
         ilanlar = modul.listele(ayar)
-        hata = "" if ilanlar else "liste boş geldi"
+        # Kurum sayfalarında o gün personel ilanı olmaması normal; boş liste orada hata sayılmıyor.
+        hata = "" if ilanlar or getattr(modul, "BOS_NORMAL", False) else "liste boş geldi"
     except Exception as e:
         ilanlar, hata = [], f"{type(e).__name__}: {e}"
 
@@ -101,7 +102,7 @@ def kaynak_tara(ad: str, modul, ayar: dict, db, gonder) -> list[Ilan]:
         if durum["uyari_gonderildi"]:
             gonder(mesaj.saglik_duzeldi(ad))
             vt.uyari_isaretle(db, ad, False)
-    return ilanlar
+    return ilanlar, not hata
 
 
 def ilan_isle(ilan: Ilan, modul, profil: dict) -> Degerlendirme:
@@ -139,12 +140,24 @@ def haftalik_ozet(db) -> str:
     kademeler = " · ".join(f"{mesaj.SIMGE.get(k, '')}{mesaj.ETIKET.get(k, k)}: {sayim.get(k, 0)}"
                            for k in ["A", "B", "C", "INCELE", "D"])
     saglik = "\n".join(
-        f"{'✅' if s['ardisik_hata'] == 0 else '⚠️'} {mesaj.KAYNAK_ADI.get(s['kaynak'], s['kaynak'])}"
+        f"{'✅' if s['ardisik_hata'] == 0 else '⚠️'} {mesaj.kaynak_adi(s["kaynak"])}"
         f" — son başarılı: {(s['son_basari'] or '-')[:16].replace('T', ' ')}"
         for s in vt.saglik_listesi(db)
     )
     return (f"📊 <b>Haftalık özet</b>\nSon 7 günde {toplam} yeni ilan tarandı.\n{kademeler}\n\n<b>Kaynaklar</b>\n{saglik}\n\n"
-            "Hatırlatma: Kariyer Kapısı ve kurum sayfaları henüz otomatik taranmıyor, haftada bir elle bak.")
+            "Hatırlatma: Kariyer Kapısı, ilan.gov.tr, Hacı Bayram Veli Üniversitesi ve Danıştay henüz otomatik "
+            "taranmıyor, haftada bir elle bak.")
+
+
+def kaynak_listesi(kaynak_ayar: dict):
+    """(ad, modül, ayar) üçlüleri: önce sabit kaynaklar, sonra kaynaklar.yaml'daki kurum sayfaları."""
+    for ad, modul in KAYNAKLAR.items():
+        ayar = kaynak_ayar.get(ad) or {}
+        if ayar.get("aktif", False):
+            yield ad, modul, ayar
+    for kurum in kaynak_ayar.get("kurumlar") or []:
+        if kurum.get("aktif", True):
+            yield f"kurum:{kurum['ad']}", genel, kurum
 
 
 def calistir(deneme: bool, ozet_zorla: bool):
@@ -159,20 +172,28 @@ def calistir(deneme: bool, ozet_zorla: bool):
     ilk_calisma = vt.bos_mu(db)
     bildirilecek: list[tuple[Ilan, Degerlendirme]] = []
 
-    for ad, modul in KAYNAKLAR.items():
-        ayar = kaynak_ayar.get(ad) or {}
-        if not ayar.get("aktif", False):
-            continue
-        for ilan in kaynak_tara(ad, modul, ayar, db, gonder):
+    for ad, modul, ayar in kaynak_listesi(kaynak_ayar):
+        # Sisteme yeni eklenen bir kaynağın sayfasında aylardır duran duyurular var; ilk taramada bunları
+        # "yeni ilan" diye bildirmek mesaj yağmuru olur. O yüzden kaynağın ilk taraması sessiz: sadece
+        # son başvuru tarihi belli ve henüz geçmemiş A/B ilanları bildiriliyor, gerisi "görüldü" olarak kaydediliyor.
+        # "Başlatıldı" işareti, o gün hiç ilan bulunmayan kurum sayfasının ilk gerçek ilanını da susturmasın diye var.
+        baslatildi = vt.ayar_oku(db, f"baslatildi:{ad}") or not vt.kaynak_bos_mu(db, ad)
+        kaynak_yeni = not ilk_calisma and not baslatildi
+        ilanlar, basarili = kaynak_tara(ad, modul, ayar, db, gonder)
+        if basarili:
+            vt.ayar_yaz(db, f"baslatildi:{ad}", vt.simdi())
+        for ilan in ilanlar:
             if vt.gorulmus_mu(db, ilan):
                 continue
             d = ilan_isle(ilan, modul, profil)
             bildir = False
             if d.kademe == "ALARM":
                 # İlk çalıştırmada eski ÖSYM duyuruları alarm sayılmasın; sadece bundan sonra çıkanlar önemli.
-                if not ilk_calisma:
+                if not ilk_calisma and not kaynak_yeni:
                     gonder(mesaj.osym_alarmi(ilan))
                     bildir = True
+            elif kaynak_yeni and not (d.kademe in ("A", "B") and ilan.son_basvuru):
+                pass
             elif d.kademe != "D" and not suresi_gecmis(ilan) and not ayni_ilan_bildirildi_mi(db, ilan):
                 bildirilecek.append((ilan, d))
                 bildir = True

@@ -22,7 +22,8 @@ Amaç şu: Ankara ve Kırıkkale'deki bilişim kadrolarını hiç kaçırmamak, 
 
 Her gün 09:00 ve 18:00'de Windows Görev Zamanlayıcı bilgisayarı gerekirse uykudan uyandırıp taramayı başlatıyor.
 
-1. **Topla:** memurlar.net (4/B, KPSS-B, genel ilanlar), Resmî Gazete Çeşitli İlânlar, Yerel Yönetimler duyuruları, ÖSYM duyuruları.
+1. **Topla:** memurlar.net (4/B, KPSS-B, genel ilanlar), Resmî Gazete Çeşitli İlânlar, Yerel Yönetimler duyuruları,
+   ÖSYM duyuruları ve 22 kurumun kendi duyuru sayfası (Ankara üniversiteleri, Yargıtay, Adalet Bakanlığı, KVKK, Kırıkkale Üniversitesi…).
 2. **Ele:** Başlıkta işçi, güvenlik, zabıta, hemşire, uzman yardımcısı gibi alanımla ilgisiz unvanlar geçen ilanlar hemen eleniyor.
 3. **Oku:** Kalan ilanların tam metni (gerekirse PDF'i) indiriliyor. Metinde ön lisans, nitelik kodu, bölüm adı, KPSSP93, askerlik, yaş, yabancı dil gibi şartlar aranıyor.
 4. **Kademelendir:**
@@ -41,6 +42,10 @@ Ayrıca:
 - ÖSYM'de KPSS tercih kılavuzu ya da yerleştirme duyurusu çıkarsa 🚨 alarm gelir.
 - Bir kaynak iki çalıştırma üst üste okunamazsa uyarı gelir. Site tasarımı değişirse sistem sessizce körleşmez.
 - Her pazar akşamı haftalık özet gelir.
+
+Sisteme yeni eklenen bir kaynağın ilk taraması sessiz yapılıyor: sayfada aylardır duran eski duyurular bildirim yağmuruna
+dönmesin diye sadece son başvurusu geçmemiş A/B ilanları bildiriliyor. Yeni kurum eklemek için `config/kaynaklar.yaml`
+dosyasındaki `kurumlar` listesine bir satır eklemek yeterli.
 
 Kriterlerin hepsi (`config/profil.yaml`) koddan ayrı tutuluyor. Bir unvanı, kurumu ya da eleme kelimesini eklemek için koda dokunmak gerekmiyor.
 
@@ -73,7 +78,7 @@ Günlük kayıtlar `logs/takip.log` dosyasında, görülen ilanlar `data/takip.d
 ```
 config/profil.yaml      kriterler: kodlar, iller, unvanlar, eleme kelimeleri, kurum→il eşlemesi
 config/kaynaklar.yaml   hangi kaynakların taranacağı
-takip/kaynaklar/        her site için toplayıcı (memurlar, resmigazete, yerelyonetim, osym)
+takip/kaynaklar/        her site için toplayıcı (memurlar, resmigazete, yerelyonetim, osym) + kurum sayfaları için genel.py
 takip/kademe.py         A/B/C/İncele/D kararı
 takip/db.py             SQLite erişimi (ileride Supabase'e geçilirse değişecek tek dosya)
 takip/telegram.py       bildirim
@@ -86,5 +91,6 @@ gorev_kur.ps1           Görev Zamanlayıcı kaydı
 ## Henüz yapılmayanlar
 
 - **Kariyer Kapısı ve ilan.gov.tr:** İkisi de düz istekle okunamıyor (biri giriş ve DNS sorunu, diğeri bot koruması). Playwright ile eklenecek. O zamana kadar haftada bir elle bakılmalı.
-- **Kurum sayfaları:** Ankara üniversiteleri, Kırıkkale Üniversitesi ve diğer kurumlar. Adresler doğrulandıkça `config/kaynaklar.yaml` dosyasına eklenecek.
+- **Eklenemeyen kurumlar:** Hacı Bayram Veli Üniversitesi ve Danıştay (JavaScript), Sayıştay (bot koruması), KİK (sertifika),
+  Kırıkkale İl Özel İdaresi (site erişilemiyor). Gerekçeleri `config/kaynaklar.yaml` dosyasının sonunda.
 - **KPSS-2026/2 Tablo-2 ayrıştırma:** Kılavuz Aralık'ta çıkınca 3249/3001 kadrolarını geçmiş taban puanlarla eşleştirme.

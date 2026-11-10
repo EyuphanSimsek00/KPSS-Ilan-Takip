@@ -23,10 +23,39 @@ kariyerkapisi:
 ilangov:
   aktif: false
 
-# Kurum sayfaları (rapor 4.2). Her satır: ad, il, url ve ilan linklerini ayıklamak için
-# linkte/başlıkta aranacak kelimeler. Adresler doğrulandıkça buraya eklenecek.
-kurumlar: []
-#  - ad: Kırıkkale Üniversitesi
-#    il: kırıkkale
-#    url: https://...
-#    anahtar: [personel, alım, ilan]
+# Kurum sayfaları (rapor 4.2). Adresler 10.11.2026'da tek tek denendi.
+# "ad" alanı mesajda görünüyor ve il tespitinde kullanılıyor; il adı geçmeyen kurumlar profil.yaml → kurum_il listesinde olmalı.
+# Bir kurumu geçici kapatmak için satırına "aktif: false" ekle.
+kurumlar:
+  # Ankara — üniversiteler
+  - {ad: Ankara Üniversitesi, url: "https://personeldb.ankara.edu.tr/"}   # ana site JavaScript'le yükleniyor, personel dairesi okunabiliyor
+  - {ad: Hacettepe Üniversitesi, url: "https://www.hacettepe.edu.tr/duyurular"}
+  - {ad: Gazi Üniversitesi, url: "https://personel.gazi.edu.tr/"}
+  - {ad: Orta Doğu Teknik Üniversitesi, url: "https://www.metu.edu.tr/tr/duyurular/ana-sayfa"}
+  - {ad: Ankara Yıldırım Beyazıt Üniversitesi, url: "https://aybu.edu.tr/aybu/tr/duyurular"}
+  - {ad: Ankara Sosyal Bilimler Üniversitesi, url: "https://www.asbu.edu.tr/tr/duyurular"}
+  - {ad: Ankara Müzik ve Güzel Sanatlar Üniversitesi, url: "https://www.mgu.edu.tr/mgu-duyurular/"}
+  - {ad: Sağlık Bilimleri Üniversitesi, url: "https://pdb.sbu.edu.tr"}
+  # Ankara — kurum ve kurullar
+  - {ad: Kişisel Verileri Koruma Kurumu, url: "https://www.kvkk.gov.tr/Icerik/2015/Duyurular"}
+  - {ad: Sermaye Piyasası Kurulu, url: "https://spk.gov.tr/duyurular/basin-duyurulari"}
+  - {ad: KOSGEB, url: "https://www.kosgeb.gov.tr/site/tr/genel/liste/2/duyurular"}
+  - {ad: TİKA, url: "https://tika.gov.tr/basin-odasi/duyurular/"}
+  - {ad: Yargıtay, url: "https://www.yargitay.gov.tr/category/28/duyurular"}
+  - {ad: Adalet Bakanlığı Personel Genel Müdürlüğü, url: "https://pgm.adalet.gov.tr/Home/TumHaberler/1"}
+  - {ad: Nükleer Düzenleme Kurumu, url: "https://www.ndk.org.tr/duyurular"}
+  - {ad: Rekabet Kurumu, url: "https://www.rekabet.gov.tr/tr/Sayfa/Duyurular/sinav-duyurulari"}
+  - {ad: Milli Güvenlik Kurulu, url: "https://www.mgk.gov.tr/index.php/genel-sekreterlikten-haberler"}
+  - {ad: Anayasa Mahkemesi, url: "https://www.anayasa.gov.tr/tr/duyurular/"}
+  - {ad: Ankara Büyükşehir Belediyesi, url: "https://www.ankara.bel.tr/duyurular"}
+  # Kırıkkale
+  - {ad: Kırıkkale Üniversitesi, url: "https://personel.kku.edu.tr/"}
+  - {ad: Kırıkkale Belediyesi, url: "https://www.kirikkale.bel.tr/?sayfa=duyurular"}
+  - {ad: Kırıkkale İl Sağlık Müdürlüğü, url: "https://kirikkaleism.saglik.gov.tr/TR-36151/duyurular.html"}
+
+# Eklenemeyenler (10.11.2026):
+# - Sayıştay: site bot korumasıyla 418 dönüyor. İlanları Resmî Gazete ve memurlar.net'ten zaten geliyor.
+# - Kamu İhale Kurumu: SSL sertifikası doğrulanamıyor. İlanları Resmî Gazete'de çıkıyor.
+# - Ankara Hacı Bayram Veli Üniversitesi, Danıştay: sayfa JavaScript ile yükleniyor → Playwright aşaması.
+# - Kırıkkale İl Özel İdaresi: site erişilemiyor (bağlantı hatası).
+# - MKE: kariyer sayfası JavaScript ile yükleniyor; alımları çoğunlukla işçi/aday havuzu, KPSS ile değil.

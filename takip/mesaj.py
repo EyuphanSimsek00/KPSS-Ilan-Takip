@@ -16,6 +16,11 @@ KAYNAK_ADI = {
 }
 
 
+def kaynak_adi(kaynak: str) -> str:
+    # Kurum kaynakları veritabanında "kurum:Hacettepe Üniversitesi" diye tutuluyor; mesajda sadece kurum adı görünsün.
+    return KAYNAK_ADI.get(kaynak, kaynak.split(":", 1)[-1])
+
+
 def _kalan_gun(son_basvuru: str) -> str:
     try:
         g, a, y = map(int, son_basvuru.split("."))
@@ -41,7 +46,7 @@ def ilan_blogu(ilan: Ilan, d: Degerlendirme) -> str:
         satirlar.append("⚠️ " + escape(u))
     if ilan.son_basvuru:
         satirlar.append(f"📅 Son başvuru: {ilan.son_basvuru}{_kalan_gun(ilan.son_basvuru)}")
-    satirlar.append(f'🔗 <a href="{escape(ilan.url)}">İlanı aç</a> · {KAYNAK_ADI.get(ilan.kaynak, ilan.kaynak)}')
+    satirlar.append(f'🔗 <a href="{escape(ilan.url)}">İlanı aç</a> · {escape(kaynak_adi(ilan.kaynak))}')
     return "\n".join(satirlar)
 
 
@@ -67,11 +72,11 @@ def osym_alarmi(ilan: Ilan) -> str:
 
 
 def saglik_uyarisi(kaynak: str, ardisik: int, hata: str) -> str:
-    ad = KAYNAK_ADI.get(kaynak, kaynak)
+    ad = kaynak_adi(kaynak)
     return (f"⚠️ <b>{escape(ad)} okunamıyor</b>\n{ardisik} çalıştırmadır üst üste başarısız.\n"
             f"Son hata: <code>{escape(hata or 'liste boş geldi')}</code>\n"
             "Site tasarımı değişmiş ya da site erişilemez olabilir; bu arada o kaynağa elle bak.")
 
 
 def saglik_duzeldi(kaynak: str) -> str:
-    return f"✅ {escape(KAYNAK_ADI.get(kaynak, kaynak))} yeniden okunabiliyor."
+    return f"✅ {escape(kaynak_adi(kaynak))} yeniden okunabiliyor."

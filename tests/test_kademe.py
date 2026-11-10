@@ -114,3 +114,34 @@ def test_ogrenim_duzeyi_yazmiyorsa_hedef_ilde_INCELE():
     metin = "Ankara İli Etimesgut Belediye Başkanlığına ilk defa atanmak üzere memur alım ilanı. Unvan: Memur."
     d = degerlendir(ilan("Ankara Etimesgut Belediyesi 2 memur alacak", metin), PROFIL)
     assert d.kademe == "INCELE"
+
+
+def test_ilan_olmayan_duyuru_INCELE_olmaz():
+    # Adalet PGM'deki "nakil çalışması" duyurusu Ankara'da ve "memur" geçiyor ama alım ilanı değil.
+    metin = "Adalet Bakanlığı kadrolu personelin isteğe bağlı nakil çalışması. Zabıt kâtibi ve memur unvanları."
+    assert degerlendir(ilan("Kadrolu Personelin İsteğe Bağlı Nakil Çalışması", metin, "Adalet Bakanlığı"), PROFIL).kademe == "D"
+
+
+def test_zabit_katibi_ankara_B():
+    metin = ("Adalet Bakanlığı sözleşmeli zabıt kâtibi alım ilanı. Ön lisans programlarının herhangi birinden mezun "
+             "olmak. KPSSP93 puan türünden en az 70 puan.")
+    assert degerlendir(ilan("Sözleşmeli Zabıt Kâtibi Alımı İlanı", metin, "Adalet Bakanlığı"), PROFIL).kademe == "B"
+
+
+def test_genel_suzgec_buyuk_harf():
+    from takip.kaynaklar.genel import HARIC, PERSONEL
+    b = tr_kucuk("SÖZLEŞMELİ PERSONEL ALIM İLANI")
+    assert PERSONEL.search(b) and not HARIC.search(b)
+    assert HARIC.search(tr_kucuk("GENEL SEKRETERİN PERSONELLE BAYRAMLAŞMASI"))
+
+
+def test_cok_unvanli_ilan_elenmez():
+    metin = ("Adalet Bakanlığı sözleşmeli zabıt kâtibi, mübaşir, koruma ve güvenlik görevlisi alım ilanı. Zabıt kâtibi "
+             "için ön lisans programlarının herhangi birinden mezun olmak. KPSSP93.")
+    baslik = "Sözleşmeli Zabıt Kâtibi, Mübaşir, Koruma ve Güvenlik Görevlisi Alım İlanı"
+    assert degerlendir(ilan(baslik, metin, "Adalet Bakanlığı"), PROFIL).kademe == "B"
+
+
+def test_kira_ilani_INCELE_olmaz():
+    d = degerlendir(ilan("Emlak Müdürlüğümüzce 19 adet taşınmazın kiraya verilme ilanı", kurum="Kırıkkale Belediyesi"), PROFIL)
+    assert d.kademe == "D"

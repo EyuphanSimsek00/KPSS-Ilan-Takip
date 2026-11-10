@@ -5,7 +5,12 @@ import re
 import time
 
 import requests
+import truststore
 from bs4 import BeautifulSoup
+
+# Bazı kamu siteleri (ör. Anayasa Mahkemesi) sertifika zincirini eksik gönderiyor. Tarayıcılar eksik halkayı
+# Windows sertifika deposundan tamamlıyor; truststore aynısını Python için yapıyor. Doğrulamayı kapatmaktan çok daha güvenli.
+truststore.inject_into_ssl()
 
 # Bazı kamu siteleri tarayıcı olmayan istemcilere farklı sayfa döndürüyor; sıradan bir tarayıcı gibi görünmek yeterli.
 TARAYICI = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"

@@ -97,3 +97,8 @@ def haftalik_sayim(db, baslangic: str) -> dict:
         "SELECT kademe, COUNT(*) FROM ilanlar WHERE ilk_gorulme >= ? GROUP BY kademe", (baslangic,)
     ).fetchall()
     return {k: n for k, n in satirlar}
+
+
+def kaynak_bos_mu(db, kaynak: str) -> bool:
+    # Yeni eklenen kaynağı ayırt etmek için: bu kaynaktan hiç kayıt yoksa ilk taraması sessiz yapılacak.
+    return db.execute("SELECT 1 FROM ilanlar WHERE kaynak=? LIMIT 1", (kaynak,)).fetchone() is None
