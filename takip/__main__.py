@@ -9,12 +9,14 @@ Kullanım:
 
 import argparse
 import logging
+from logging.handlers import RotatingFileHandler
 import sys
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import yaml
+from html import escape
 from dotenv import load_dotenv
 
 from . import db as vt
@@ -40,7 +42,9 @@ def gunluk_kur():
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
-        handlers=[logging.FileHandler(KOK / "logs" / "takip.log", encoding="utf-8"), logging.StreamHandler(sys.stdout)],
+        # Sistem aylarca çalışacak; günlük 1 MB'ı geçince yenisine geçiyor, son 3 dosya tutuluyor.
+        handlers=[RotatingFileHandler(KOK / "logs" / "takip.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8"),
+                  logging.StreamHandler(sys.stdout)],
     )
 
 
@@ -238,7 +242,20 @@ def main():
         telegram.gonder("✅ KPSS ilan takip: Telegram bağlantısı çalışıyor.")
         print("Test mesajı gönderildi.")
         return 0
-    return calistir(deneme=a.deneme, ozet_zorla=a.ozet)
+    try:
+        return calistir(deneme=a.deneme, ozet_zorla=a.ozet)
+    except Exception as e:
+        # Kaynak hataları zaten sağlık uyarısıyla bildiriliyor; buraya düşen şey kodun kendisindeki beklenmedik bir hata.
+        # Görev Zamanlayıcı arka planda çalıştığı için bunu ancak Telegram'dan görebiliriz.
+        log.exception("takip çalışırken beklenmedik hata")
+        if not a.deneme:
+            try:
+                load_dotenv(KOK / ".env")
+                telegram.gonder(f"❌ <b>KPSS ilan takip hata verdi</b>\n<code>{escape(type(e).__name__)}: "
+                                f"{escape(str(e)[:300])}</code>\nAyrıntı: logs/takip.log")
+            except Exception:
+                log.exception("hata bildirimi de gönderilemedi")
+        return 1
 
 
 if __name__ == "__main__":
