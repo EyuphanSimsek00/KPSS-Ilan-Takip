@@ -81,3 +81,13 @@ def saglik_uyarisi(kaynak: str, ardisik: int, hata: str) -> str:
 
 def saglik_duzeldi(kaynak: str) -> str:
     return f"✅ {escape(kaynak_adi(kaynak))} yeniden okunabiliyor."
+
+
+def yoklama(okunan: int, toplam: int, yeni: int, hatali: list[str]) -> str:
+    """Sessiz günlerde sistemin çalıştığını gösteren kısa mesaj."""
+    durum = "✅" if not hatali else "⚠️"
+    satirlar = [f"{durum} <b>Günlük yoklama</b> · {datetime.now():%d.%m.%Y %H:%M}",
+                f"{okunan}/{toplam} kaynak okundu · {yeni} yeni ilan tarandı · uygun ilan yok"]
+    if hatali:
+        satirlar.append("Okunamayan: " + escape(", ".join(hatali)))
+    return "\n".join(satirlar)

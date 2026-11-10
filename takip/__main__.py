@@ -5,6 +5,7 @@ Kullanım:
     py -m takip --deneme        hiçbir şey göndermez, veritabanına yazmaz; mesajları ekrana basar
     py -m takip --test-bildirim Telegram ayarını denemek için tek bir test mesajı yollar
     py -m takip --ozet          haftalık özeti beklemeden hemen gönderir
+    py -m takip --yoklama       günlük yoklama mesajını hemen gönderir (bildirim testi için)
 """
 
 import argparse
@@ -79,8 +80,10 @@ class Gonderici:
 
     def __init__(self, deneme: bool):
         self.deneme = deneme
+        self.sayi = 0  # Bu çalıştırmada kaç mesaj gitti; günlük yoklamanın gerekip gerekmediğine buna bakarak karar veriyoruz.
 
     def __call__(self, metin: str):
+        self.sayi += 1
         if self.deneme:
             print("\n----- [DENEME] gönderilecek mesaj -----\n" + metin + "\n---------------------------------------")
             return
@@ -164,7 +167,7 @@ def kaynak_listesi(kaynak_ayar: dict):
             yield f"kurum:{kurum['ad']}", genel, kurum
 
 
-def calistir(deneme: bool, ozet_zorla: bool):
+def calistir(deneme: bool, ozet_zorla: bool, yoklama_zorla: bool = False):
     load_dotenv(KOK / ".env")
     profil, kaynak_ayar = yaml_oku("profil.yaml"), yaml_oku("kaynaklar.yaml")
     gonder = Gonderici(deneme)
@@ -175,6 +178,7 @@ def calistir(deneme: bool, ozet_zorla: bool):
     db = vt.baglan()
     ilk_calisma = vt.bos_mu(db)
     bildirilecek: list[tuple[Ilan, Degerlendirme]] = []
+    okunan, hatali, yeni_ilan = 0, [], 0  # Günlük yoklama mesajı için sayaçlar.
 
     for ad, modul, ayar in kaynak_listesi(kaynak_ayar):
         # Sisteme yeni eklenen bir kaynağın sayfasında aylardır duran duyurular var; ilk taramada bunları
@@ -186,9 +190,13 @@ def calistir(deneme: bool, ozet_zorla: bool):
         ilanlar, basarili = kaynak_tara(ad, modul, ayar, db, gonder)
         if basarili:
             vt.ayar_yaz(db, f"baslatildi:{ad}", vt.simdi())
+            okunan += 1
+        else:
+            hatali.append(mesaj.kaynak_adi(ad))
         for ilan in ilanlar:
             if vt.gorulmus_mu(db, ilan):
                 continue
+            yeni_ilan += 1
             d = ilan_isle(ilan, modul, profil)
             bildir = False
             if d.kademe == "ALARM":
@@ -221,6 +229,15 @@ def calistir(deneme: bool, ozet_zorla: bool):
         simdi = datetime.now()
         vt.ayar_yaz(db, "son_haftalik", f"{simdi.isocalendar().year}-{simdi.isocalendar().week}")
 
+    # Günlük yoklama: sistem yalnızca söyleyecek bir şey olunca yazdığı için sessiz bir gün "çalışmadı mı?"
+    # sorusunu doğuruyordu. Günün ilk taraması hiç mesaj üretmediyse "çalıştım, uygun ilan yok" diye haber veriyor.
+    # Gün içindeki sonraki taramalar sessiz kalıyor ki günde birden fazla boş mesaj gelmesin.
+    bugun = date.today().isoformat()
+    if yoklama_zorla or vt.ayar_oku(db, "son_yoklama") != bugun:
+        if yoklama_zorla or gonder.sayi == 0:
+            gonder(mesaj.yoklama(okunan, okunan + len(hatali), yeni_ilan, hatali))
+        vt.ayar_yaz(db, "son_yoklama", bugun)
+
     if deneme:
         db.rollback()  # Deneme modunda hiçbir ilan "görüldü" sayılmasın; gerçek ilk çalıştırma her şeyi baştan görsün.
         log.info("Deneme bitti, veritabanına yazılmadı. Bildirilecek ilan sayısı: %d", len(bildirilecek))
@@ -235,6 +252,7 @@ def main():
     p.add_argument("--deneme", action="store_true", help="göndermeden ve kaydetmeden çalıştır")
     p.add_argument("--test-bildirim", action="store_true", help="Telegram'a test mesajı gönder")
     p.add_argument("--ozet", action="store_true", help="haftalık özeti hemen gönder")
+    p.add_argument("--yoklama", action="store_true", help="günlük yoklama mesajını hemen gönder (test için)")
     a = p.parse_args()
     gunluk_kur()
     if a.test_bildirim:
@@ -243,7 +261,7 @@ def main():
         print("Test mesajı gönderildi.")
         return 0
     try:
-        return calistir(deneme=a.deneme, ozet_zorla=a.ozet)
+        return calistir(deneme=a.deneme, ozet_zorla=a.ozet, yoklama_zorla=a.yoklama)
     except Exception as e:
         # Kaynak hataları zaten sağlık uyarısıyla bildiriliyor; buraya düşen şey kodun kendisindeki beklenmedik bir hata.
         # Görev Zamanlayıcı arka planda çalıştığı için bunu ancak Telegram'dan görebiliriz.
