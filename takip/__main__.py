@@ -178,7 +178,7 @@ def calistir(deneme: bool, ozet_zorla: bool, yoklama_zorla: bool = False):
     db = vt.baglan()
     ilk_calisma = vt.bos_mu(db)
     bildirilecek: list[tuple[Ilan, Degerlendirme]] = []
-    okunan, hatali, yeni_ilan = 0, [], 0  # Günlük yoklama mesajı için sayaçlar.
+    okunan, hatali, yeni_ilan = 0, [], 0  # Tarama yoklaması mesajı için sayaçlar.
 
     for ad, modul, ayar in kaynak_listesi(kaynak_ayar):
         # Sisteme yeni eklenen bir kaynağın sayfasında aylardır duran duyurular var; ilk taramada bunları
@@ -229,14 +229,12 @@ def calistir(deneme: bool, ozet_zorla: bool, yoklama_zorla: bool = False):
         simdi = datetime.now()
         vt.ayar_yaz(db, "son_haftalik", f"{simdi.isocalendar().year}-{simdi.isocalendar().week}")
 
-    # Günlük yoklama: sistem yalnızca söyleyecek bir şey olunca yazdığı için sessiz bir gün "çalışmadı mı?"
-    # sorusunu doğuruyordu. Günün ilk taraması hiç mesaj üretmediyse "çalıştım, uygun ilan yok" diye haber veriyor.
-    # Gün içindeki sonraki taramalar sessiz kalıyor ki günde birden fazla boş mesaj gelmesin.
-    bugun = date.today().isoformat()
-    if yoklama_zorla or vt.ayar_oku(db, "son_yoklama") != bugun:
-        if yoklama_zorla or gonder.sayi == 0:
-            gonder(mesaj.yoklama(okunan, okunan + len(hatali), yeni_ilan, hatali))
-        vt.ayar_yaz(db, "son_yoklama", bugun)
+    # Tarama yoklaması: sistem yalnızca söyleyecek bir şey olunca yazdığı için sessiz bir taramada "çalıştı mı?"
+    # sorusu cevapsız kalıyordu. Her tarama hiç mesaj üretmediyse "çalıştım, uygun ilan yok" diye haber veriyor;
+    # böylece 09:00 ve 18:00 taramalarının ikisi de görünür oluyor. İlan ya da uyarı mesajı gittiyse ayrıca
+    # yoklama atmıyoruz, sistemin çalıştığı o mesajdan zaten belli.
+    if yoklama_zorla or gonder.sayi == 0:
+        gonder(mesaj.yoklama(okunan, okunan + len(hatali), yeni_ilan, hatali))
 
     if deneme:
         db.rollback()  # Deneme modunda hiçbir ilan "görüldü" sayılmasın; gerçek ilk çalıştırma her şeyi baştan görsün.

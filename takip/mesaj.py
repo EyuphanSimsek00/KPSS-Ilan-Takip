@@ -84,9 +84,9 @@ def saglik_duzeldi(kaynak: str) -> str:
 
 
 def yoklama(okunan: int, toplam: int, yeni: int, hatali: list[str]) -> str:
-    """Sessiz günlerde sistemin çalıştığını gösteren kısa mesaj."""
+    """Uygun ilan çıkmayan taramalarda sistemin çalıştığını gösteren kısa mesaj (her taramadan sonra)."""
     durum = "✅" if not hatali else "⚠️"
-    satirlar = [f"{durum} <b>Günlük yoklama</b> · {datetime.now():%d.%m.%Y %H:%M}",
+    satirlar = [f"{durum} <b>Tarama yoklaması</b> · {datetime.now():%d.%m.%Y %H:%M}",
                 f"{okunan}/{toplam} kaynak okundu · {yeni} yeni ilan tarandı · uygun ilan yok"]
     if hatali:
         satirlar.append("Okunamayan: " + escape(", ".join(hatali)))
