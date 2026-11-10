@@ -145,7 +145,7 @@ def haftalik_ozet(db) -> str:
         for s in vt.saglik_listesi(db)
     )
     return (f"📊 <b>Haftalık özet</b>\nSon 7 günde {toplam} yeni ilan tarandı.\n{kademeler}\n\n<b>Kaynaklar</b>\n{saglik}\n\n"
-            "Hatırlatma: Kariyer Kapısı, ilan.gov.tr, Hacı Bayram Veli Üniversitesi ve Danıştay henüz otomatik "
+            "Hatırlatma: ilan.gov.tr, Hacı Bayram Veli Üniversitesi ve Danıştay henüz otomatik "
             "taranmıyor, haftada bir elle bak.")
 
 

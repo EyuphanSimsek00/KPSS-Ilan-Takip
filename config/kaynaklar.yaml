@@ -16,10 +16,10 @@ yerelyonetim:
 osym:
   aktif: true
 
-# Henüz otomatik okunamayanlar. Kariyer Kapısı modemin DNS'inde çözülmüyor,
-# ilan.gov.tr de doğrudan isteklere 403 veriyor. İkisi de ileride Playwright ile eklenecek.
+# Kariyer Kapısı'nın girişsiz ilan servisi kullanılıyor (DNS 8.8.8.8 olmalı, bkz. durum.md).
 kariyerkapisi:
-  aktif: false
+  aktif: true
+# ilan.gov.tr doğrudan isteklere 403 veriyor; Playwright aşamasına kaldı.
 ilangov:
   aktif: false
 

@@ -4,11 +4,12 @@
 - detay(ilan) -> Ilan: ilanın tam metnini doldurur (yavaş; sadece yeni ve başlıktan elenmemiş ilanlar için çağrılıyor).
 """
 
-from . import memurlar, osym, resmigazete, yerelyonetim
+from . import kariyerkapisi, memurlar, osym, resmigazete, yerelyonetim
 
 KAYNAKLAR = {
     "memurlar": memurlar,
     "resmigazete": resmigazete,
     "yerelyonetim": yerelyonetim,
+    "kariyerkapisi": kariyerkapisi,
     "osym": osym,
 }

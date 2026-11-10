@@ -13,6 +13,7 @@ KAYNAK_ADI = {
     "resmigazete": "Resmî Gazete",
     "yerelyonetim": "Yerel Yönetimler",
     "osym": "ÖSYM",
+    "kariyerkapisi": "Kariyer Kapısı",
 }
 
 

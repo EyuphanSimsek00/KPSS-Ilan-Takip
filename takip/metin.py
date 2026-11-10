@@ -54,6 +54,20 @@ def getir(url: str, deneme: int = 2, zaman_asimi: int = 25) -> requests.Response
     raise son_hata
 
 
+def post_json(url: str, govde: dict, basliklar: dict | None = None, zaman_asimi: int = 30) -> dict:
+    """JSON servis çağrısı (Kariyer Kapısı gibi sayfasını JavaScript ile dolduran siteler için)."""
+    son_hata = None
+    for i in range(2):
+        try:
+            r = _oturum.post(url, json=govde, headers=basliklar or {}, timeout=zaman_asimi)
+            r.raise_for_status()
+            return r.json()
+        except (requests.RequestException, ValueError) as e:
+            son_hata = e
+            time.sleep(2 * (i + 1))
+    raise son_hata
+
+
 def html_getir(url: str) -> str:
     r = getir(url)
     # memurlar.net ISO-8859-9, Resmî Gazete Windows-1254 kullanıyor. Başlıkta kodlama yoksa requests
