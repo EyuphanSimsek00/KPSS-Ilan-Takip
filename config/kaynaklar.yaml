@@ -1,0 +1,32 @@
+# Taranacak kaynaklar. "aktif: false" yapılan kaynak atlanır (sağlık uyarısı da üretmez).
+
+memurlar:
+  aktif: true
+  # Mahalli ilanlar ayrı kategori değil; belediye ilanları 4/B ve KPSS-B altında geliyor.
+  kategoriler: [4b-ilanlari, kpss-b-ilanlari, genel-ilanlar]
+
+resmigazete:
+  aktif: true
+  # Bilgisayar birkaç gün kapalı kalırsa aradaki günlerin ilanları da kaçmasın diye geriye bakıyoruz.
+  geriye_gun: 3
+
+yerelyonetim:
+  aktif: true
+
+osym:
+  aktif: true
+
+# Henüz otomatik okunamayanlar. Kariyer Kapısı modemin DNS'inde çözülmüyor,
+# ilan.gov.tr de doğrudan isteklere 403 veriyor. İkisi de ileride Playwright ile eklenecek.
+kariyerkapisi:
+  aktif: false
+ilangov:
+  aktif: false
+
+# Kurum sayfaları (rapor 4.2). Her satır: ad, il, url ve ilan linklerini ayıklamak için
+# linkte/başlıkta aranacak kelimeler. Adresler doğrulandıkça buraya eklenecek.
+kurumlar: []
+#  - ad: Kırıkkale Üniversitesi
+#    il: kırıkkale
+#    url: https://...
+#    anahtar: [personel, alım, ilan]

@@ -1,0 +1,7 @@
+requests
+beautifulsoup4
+lxml
+pdfplumber
+pyyaml
+python-dotenv
+pytest

@@ -1,0 +1,77 @@
+"""Telegram mesaj şablonları. Mesajı tek bakışta karar verilebilecek kadar kısa tutmaya çalışıyoruz."""
+
+from datetime import date, datetime
+from html import escape
+
+from .model import Degerlendirme, Ilan
+
+SIMGE = {"A": "🟢", "B": "🔵", "C": "🟠", "INCELE": "⚪", "D": "⚫"}
+ETIKET = {"A": "A", "B": "B", "C": "C", "INCELE": "İncele", "D": "D"}
+
+KAYNAK_ADI = {
+    "memurlar": "ilan.memurlar.net",
+    "resmigazete": "Resmî Gazete",
+    "yerelyonetim": "Yerel Yönetimler",
+    "osym": "ÖSYM",
+}
+
+
+def _kalan_gun(son_basvuru: str) -> str:
+    try:
+        g, a, y = map(int, son_basvuru.split("."))
+        kalan = (date(y, a, g) - date.today()).days
+    except ValueError:
+        return ""
+    if kalan < 0:
+        return " (süresi geçmiş)"
+    return " (bugün son gün!)" if kalan == 0 else f" ({kalan} gün)"
+
+
+def ilan_blogu(ilan: Ilan, d: Degerlendirme) -> str:
+    satirlar = [f"{SIMGE[d.kademe]} <b>{ETIKET[d.kademe]}</b> — {escape(ilan.baslik[:160])}"]
+    if ilan.kurum and ilan.kurum.lower() not in ilan.baslik.lower():
+        satirlar.append(escape(ilan.kurum))
+    olumlu = [g for g in d.gerekceler if g.startswith("✅")]
+    diger = [g for g in d.gerekceler if not g.startswith("✅")]
+    if olumlu:
+        satirlar.append(" · ".join(escape(g) for g in olumlu))
+    for g in diger:
+        satirlar.append("ℹ️ " + escape(g))
+    for u in d.uyarilar:
+        satirlar.append("⚠️ " + escape(u))
+    if ilan.son_basvuru:
+        satirlar.append(f"📅 Son başvuru: {ilan.son_basvuru}{_kalan_gun(ilan.son_basvuru)}")
+    satirlar.append(f'🔗 <a href="{escape(ilan.url)}">İlanı aç</a> · {KAYNAK_ADI.get(ilan.kaynak, ilan.kaynak)}')
+    return "\n".join(satirlar)
+
+
+def gunluk_ozet(kayitlar: list[tuple[Ilan, Degerlendirme]], baslik: str) -> str:
+    sirali = sorted(kayitlar, key=lambda x: "A B C INCELE".split().index(x[1].kademe))
+    bloklar = [f"<b>{escape(baslik)}</b> · {datetime.now():%d.%m.%Y %H:%M}"]
+    bloklar += [ilan_blogu(i, d) for i, d in sirali]
+    return "\n\n".join(bloklar)
+
+
+def osym_alarmi(ilan: Ilan) -> str:
+    return (
+        f"🚨 <b>ÖSYM duyurusu</b>\n{escape(ilan.baslik)}\n🔗 <a href=\"{escape(ilan.url)}\">Duyuruyu aç</a>\n\n"
+        "Kılavuz çıktıysa rapor 3.4'teki adımlar:\n"
+        "1. Genel Bilgiler: puan yılı, tercih hakkı\n"
+        "2. Nitelik kodları: 3249 hâlâ 1121'i kapsıyor mu?\n"
+        "3. Tablo-2'yi 3249 + 3001 ile filtrele\n"
+        "4. Her kadro için Özel Koşullar (askerlik, yaş...)\n"
+        "5. Geçmiş tabanlarla karşılaştır\n"
+        "6. A/B/C/D'ye ayır, D'yi yazma\n"
+        "7. Tercihi gönder, ücreti süresinde yatır"
+    )
+
+
+def saglik_uyarisi(kaynak: str, ardisik: int, hata: str) -> str:
+    ad = KAYNAK_ADI.get(kaynak, kaynak)
+    return (f"⚠️ <b>{escape(ad)} okunamıyor</b>\n{ardisik} çalıştırmadır üst üste başarısız.\n"
+            f"Son hata: <code>{escape(hata or 'liste boş geldi')}</code>\n"
+            "Site tasarımı değişmiş ya da site erişilemez olabilir; bu arada o kaynağa elle bak.")
+
+
+def saglik_duzeldi(kaynak: str) -> str:
+    return f"✅ {escape(KAYNAK_ADI.get(kaynak, kaynak))} yeniden okunabiliyor."

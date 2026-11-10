@@ -1,0 +1,224 @@
+"""Ana akış: kaynakları tara → yeni ilanları değerlendir → Telegram'a bildir.
+
+Kullanım:
+    py -m takip                 normal çalıştırma (Görev Zamanlayıcı bunu çağırıyor)
+    py -m takip --deneme        hiçbir şey göndermez, veritabanına yazmaz; mesajları ekrana basar
+    py -m takip --test-bildirim Telegram ayarını denemek için tek bir test mesajı yollar
+    py -m takip --ozet          haftalık özeti beklemeden hemen gönderir
+"""
+
+import argparse
+import logging
+import sys
+import time
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import yaml
+from dotenv import load_dotenv
+
+from . import db as vt
+from . import mesaj, telegram
+from .kademe import degerlendir
+from .kaynaklar import KAYNAKLAR, resmigazete
+from .metin import iceriyor_mu, tr_kucuk
+from .model import Degerlendirme, Ilan
+
+KOK = Path(__file__).resolve().parent.parent
+log = logging.getLogger("takip")
+
+SAGLIK_ESIGI = 2  # Kaynak 2 çalıştırma üst üste okunamazsa (günde iki çalıştırmayla ~1 gün) uyarı gönderiliyor.
+
+
+def yaml_oku(ad: str) -> dict:
+    with open(KOK / "config" / ad, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def gunluk_kur():
+    (KOK / "logs").mkdir(exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=[logging.FileHandler(KOK / "logs" / "takip.log", encoding="utf-8"), logging.StreamHandler(sys.stdout)],
+    )
+
+
+def osym_alarm_mi(ilan: Ilan, profil: dict) -> bool:
+    b = tr_kucuk(ilan.baslik)
+    kural = profil["osym_alarm"]
+    return all(iceriyor_mu(b, k) for k in kural["zorunlu"]) and any(k in b for k in kural["herhangi"])
+
+
+def suresi_gecmis(ilan: Ilan) -> bool:
+    try:
+        g, a, y = map(int, ilan.son_basvuru.split("."))
+        return date(y, a, g) < date.today()
+    except ValueError:
+        return False  # Tarih bulunamadıysa ilanı gizlemiyoruz; eksik bilgi yüzünden fırsat kaçmasın.
+
+
+def ayni_ilan_bildirildi_mi(db, ilan: Ilan) -> bool:
+    # Aynı ilan hem memurlar.net'te hem Resmî Gazete'de çıkıyor. Son başvuru tarihi ve kurum adının ilk kelimesi
+    # aynıysa ikinci kez bildirmiyoruz.
+    if not ilan.son_basvuru:
+        return False
+    ilk_kelime = (tr_kucuk(ilan.kurum or ilan.baslik).split() or [""])[0]
+    for r in db.execute("SELECT baslik, kurum FROM ilanlar WHERE bildirildi=1 AND son_basvuru=?", (ilan.son_basvuru,)):
+        if ilk_kelime and ilk_kelime in tr_kucuk(f"{r['baslik']} {r['kurum']}"):
+            return True
+    return False
+
+
+class Gonderici:
+    """Deneme modunda mesajları göndermek yerine ekrana basıyor; ana akış iki durumu ayırt etmek zorunda kalmıyor."""
+
+    def __init__(self, deneme: bool):
+        self.deneme = deneme
+
+    def __call__(self, metin: str):
+        if self.deneme:
+            print("\n----- [DENEME] gönderilecek mesaj -----\n" + metin + "\n---------------------------------------")
+            return
+        telegram.gonder(metin)
+
+
+def kaynak_tara(ad: str, modul, ayar: dict, db, gonder) -> list[Ilan]:
+    try:
+        ilanlar = modul.listele(ayar)
+        hata = "" if ilanlar else "liste boş geldi"
+    except Exception as e:
+        ilanlar, hata = [], f"{type(e).__name__}: {e}"
+
+    durum = vt.saglik_guncelle(db, ad, basarili=not hata, hata=hata)
+    if hata:
+        log.warning("%s okunamadı (%s. kez): %s", ad, durum["ardisik_hata"], hata)
+        if durum["ardisik_hata"] >= SAGLIK_ESIGI and not durum["uyari_gonderildi"]:
+            gonder(mesaj.saglik_uyarisi(ad, durum["ardisik_hata"], hata))
+            vt.uyari_isaretle(db, ad, True)
+    else:
+        log.info("%s: %d ilan listelendi", ad, len(ilanlar))
+        if durum["uyari_gonderildi"]:
+            gonder(mesaj.saglik_duzeldi(ad))
+            vt.uyari_isaretle(db, ad, False)
+    return ilanlar
+
+
+def ilan_isle(ilan: Ilan, modul, profil: dict) -> Degerlendirme:
+    if ilan.kaynak == "osym":
+        return Degerlendirme("ALARM" if osym_alarm_mi(ilan, profil) else "D", ["ÖSYM duyurusu"])
+
+    # Önce başlığa bakıyoruz: başlıktan elenen ilan için detay sayfasını hiç indirmiyoruz, çalıştırma kısa sürüyor.
+    on = degerlendir(ilan, profil)
+    if on.kademe == "D" and any("başlıkta" in g for g in on.gerekceler):
+        return on
+
+    try:
+        modul.detay(ilan)
+        time.sleep(0.5)  # Kamu sitelerine art arda yüklenmemek için.
+    except Exception as e:
+        log.warning("detay okunamadı %s: %s", ilan.url, e)
+
+    if ilan.kaynak == "resmigazete" and ilan.metin and not resmigazete.personel_ilani_mi(ilan):
+        return Degerlendirme("D", ["personel alım ilanı değil"])
+    return degerlendir(ilan, profil)
+
+
+def haftalik_ozet_gerekli_mi(db, zorla: bool) -> bool:
+    if zorla:
+        return True
+    simdi = datetime.now()
+    hafta = f"{simdi.isocalendar().year}-{simdi.isocalendar().week}"
+    return simdi.weekday() == 6 and simdi.hour >= 17 and vt.ayar_oku(db, "son_haftalik") != hafta
+
+
+def haftalik_ozet(db) -> str:
+    baslangic = (datetime.now() - timedelta(days=7)).isoformat(timespec="seconds")
+    sayim = vt.haftalik_sayim(db, baslangic)
+    toplam = sum(sayim.values())
+    kademeler = " · ".join(f"{mesaj.SIMGE.get(k, '')}{mesaj.ETIKET.get(k, k)}: {sayim.get(k, 0)}"
+                           for k in ["A", "B", "C", "INCELE", "D"])
+    saglik = "\n".join(
+        f"{'✅' if s['ardisik_hata'] == 0 else '⚠️'} {mesaj.KAYNAK_ADI.get(s['kaynak'], s['kaynak'])}"
+        f" — son başarılı: {(s['son_basari'] or '-')[:16].replace('T', ' ')}"
+        for s in vt.saglik_listesi(db)
+    )
+    return (f"📊 <b>Haftalık özet</b>\nSon 7 günde {toplam} yeni ilan tarandı.\n{kademeler}\n\n<b>Kaynaklar</b>\n{saglik}\n\n"
+            "Hatırlatma: Kariyer Kapısı ve kurum sayfaları henüz otomatik taranmıyor, haftada bir elle bak.")
+
+
+def calistir(deneme: bool, ozet_zorla: bool):
+    load_dotenv(KOK / ".env")
+    profil, kaynak_ayar = yaml_oku("profil.yaml"), yaml_oku("kaynaklar.yaml")
+    gonder = Gonderici(deneme)
+    if not deneme and not telegram.ayarli_mi():
+        log.error(".env içinde Telegram ayarı yok; önce --deneme ile çalıştır ya da .env'i doldur.")
+        return 1
+
+    db = vt.baglan()
+    ilk_calisma = vt.bos_mu(db)
+    bildirilecek: list[tuple[Ilan, Degerlendirme]] = []
+
+    for ad, modul in KAYNAKLAR.items():
+        ayar = kaynak_ayar.get(ad) or {}
+        if not ayar.get("aktif", False):
+            continue
+        for ilan in kaynak_tara(ad, modul, ayar, db, gonder):
+            if vt.gorulmus_mu(db, ilan):
+                continue
+            d = ilan_isle(ilan, modul, profil)
+            bildir = False
+            if d.kademe == "ALARM":
+                # İlk çalıştırmada eski ÖSYM duyuruları alarm sayılmasın; sadece bundan sonra çıkanlar önemli.
+                if not ilk_calisma:
+                    gonder(mesaj.osym_alarmi(ilan))
+                    bildir = True
+            elif d.kademe != "D" and not suresi_gecmis(ilan) and not ayni_ilan_bildirildi_mi(db, ilan):
+                bildirilecek.append((ilan, d))
+                bildir = True
+            vt.ilan_kaydet(db, ilan, d, bildirildi=bildir)
+            log.info("[%s] %s — %s", d.kademe, ilan.baslik[:90], "; ".join(d.gerekceler)[:160])
+
+    if ilk_calisma and bildirilecek:
+        # İlk gün her ilanı ayrı mesajla göndermek yerine, şu an yayında olan uygun ilanları tek özette topluyoruz.
+        gonder(mesaj.gunluk_ozet(bildirilecek, "Başlangıç taraması — şu an yayında olan uygun ilanlar"))
+    elif bildirilecek:
+        # A ve B hemen ayrı mesaj olarak gidiyor ki bildirimde gözden kaçmasın; C ve İncele tek özette toplanıyor.
+        for ilan, d in bildirilecek:
+            if d.kademe in ("A", "B"):
+                gonder(mesaj.ilan_blogu(ilan, d))
+        digerleri = [(i, d) for i, d in bildirilecek if d.kademe in ("C", "INCELE")]
+        if digerleri:
+            gonder(mesaj.gunluk_ozet(digerleri, "Gözden geçirilecek ilanlar"))
+
+    if haftalik_ozet_gerekli_mi(db, ozet_zorla):
+        gonder(haftalik_ozet(db))
+        simdi = datetime.now()
+        vt.ayar_yaz(db, "son_haftalik", f"{simdi.isocalendar().year}-{simdi.isocalendar().week}")
+
+    if deneme:
+        db.rollback()  # Deneme modunda hiçbir ilan "görüldü" sayılmasın; gerçek ilk çalıştırma her şeyi baştan görsün.
+        log.info("Deneme bitti, veritabanına yazılmadı. Bildirilecek ilan sayısı: %d", len(bildirilecek))
+    else:
+        db.commit()
+    db.close()
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(prog="takip", description="KPSS ilan takip")
+    p.add_argument("--deneme", action="store_true", help="göndermeden ve kaydetmeden çalıştır")
+    p.add_argument("--test-bildirim", action="store_true", help="Telegram'a test mesajı gönder")
+    p.add_argument("--ozet", action="store_true", help="haftalık özeti hemen gönder")
+    a = p.parse_args()
+    gunluk_kur()
+    if a.test_bildirim:
+        load_dotenv(KOK / ".env")
+        telegram.gonder("✅ KPSS ilan takip: Telegram bağlantısı çalışıyor.")
+        print("Test mesajı gönderildi.")
+        return 0
+    return calistir(deneme=a.deneme, ozet_zorla=a.ozet)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
