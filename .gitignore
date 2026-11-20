@@ -4,3 +4,5 @@ data/
 logs/
 __pycache__/
 .pytest_cache/
+# Yerel oturum notları ve araç çıktıları; depoya girmez
+.remember/

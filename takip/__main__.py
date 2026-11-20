@@ -240,9 +240,28 @@ def calistir(deneme: bool, ozet_zorla: bool, yoklama_zorla: bool = False):
         db.rollback()  # Deneme modunda hiçbir ilan "görüldü" sayılmasın; gerçek ilk çalıştırma her şeyi baştan görsün.
         log.info("Deneme bitti, veritabanına yazılmadı. Bildirilecek ilan sayısı: %d", len(bildirilecek))
     else:
+        # Bekçi (takip/bekci.py) taramanın kaçıp kaçmadığına bu zamana bakıyor. Bildirimler gidemeyip
+        # tarama çökerse buraya hiç gelinmiyor; bekçi de o taramayı "yapılmamış" sayıp tekrarlıyor.
+        vt.ayar_yaz(db, "son_tarama", vt.simdi())
         db.commit()
     db.close()
     return 0
+
+
+def kilit_al():
+    """Aynı anda tek tarama çalışsın diye dosya kilidi. Açılışta hem asıl görev hem bekçi taramayı başlatabiliyor;
+    ikisi birden çalışırsa aynı ilanlar iki kez bildirilir. Kilit süreç bitince Windows tarafından kendiliğinden bırakılıyor."""
+    import msvcrt
+    yol = KOK / "data" / "tarama.kilit"
+    yol.parent.mkdir(exist_ok=True)
+    f = open(yol, "a+")
+    try:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        f.close()
+        return None
+    return f
 
 
 def main():
@@ -257,6 +276,10 @@ def main():
         load_dotenv(KOK / ".env")
         telegram.gonder("✅ KPSS ilan takip: Telegram bağlantısı çalışıyor.")
         print("Test mesajı gönderildi.")
+        return 0
+    kilit = None if a.deneme else kilit_al()  # Değişkende tutuyoruz; dosya kapanırsa kilit de bırakılır.
+    if not a.deneme and kilit is None:
+        log.info("Başka bir tarama zaten sürüyor; bu çalıştırma atlandı.")
         return 0
     try:
         return calistir(deneme=a.deneme, ozet_zorla=a.ozet, yoklama_zorla=a.yoklama)
