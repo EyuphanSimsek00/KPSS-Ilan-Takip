@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>KPSS İlan Takip</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2711%27 fill=%27%2330d158%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<header class="ust">
+  <div class="ust-ic">
+    <h1>KPSS İlan Takip</h1>
+    <div class="ust-sag">
+      <span class="yenileme" id="yenileme" aria-live="polite"></span>
+      <button class="dugme" id="kapat" type="button">Paneli Kapat</button>
+    </div>
+  </div>
+</header>
+
+<main class="sayfa">
+  <section class="durum" id="durum" data-saglik="bekleniyor" aria-labelledby="durum-baslik">
+    <div class="nabiz" aria-hidden="true"><span></span></div>
+    <div class="durum-metin">
+      <h2 id="durum-baslik">Yükleniyor…</h2>
+      <p id="durum-alt"></p>
+    </div>
+    <dl class="durum-zaman">
+      <div><dt>Son tarama</dt><dd id="son-tarama">–</dd></div>
+      <div><dt>Sonraki tarama</dt><dd id="sonraki-tarama">–</dd></div>
+    </dl>
+  </section>
+
+  <div class="kolonlar">
+    <section class="kart" aria-labelledby="ilan-baslik">
+      <div class="kart-ust">
+        <h2 id="ilan-baslik">İlanlar</h2>
+        <div class="segment" id="filtre" role="group" aria-label="Kademe filtresi"></div>
+      </div>
+      <ul class="liste" id="ilanlar"></ul>
+      <p class="bos" id="ilan-bos" hidden>Bu filtrede ilan yok.</p>
+    </section>
+
+    <aside class="yan">
+      <section class="kart" aria-labelledby="kaynak-baslik">
+        <div class="kart-ust"><h2 id="kaynak-baslik">Kaynaklar</h2><span class="ozet" id="kaynak-ozet"></span></div>
+        <ul class="liste kaynak-liste" id="sorunlu"></ul>
+        <details class="acilir" id="saglikli-kutu">
+          <summary id="saglikli-ozet"></summary>
+          <ul class="liste kaynak-liste" id="saglikli"></ul>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  <section class="kart" aria-labelledby="gunluk-baslik">
+    <details class="acilir" id="gunluk-kutu">
+      <summary id="gunluk-baslik">Günlükler</summary>
+      <div class="segment" id="gunluk-sec" role="group" aria-label="Günlük dosyası">
+        <button type="button" data-ad="takip" aria-pressed="true">Tarama</button>
+        <button type="button" data-ad="bekci" aria-pressed="false">Bekçi</button>
+      </div>
+      <pre class="gunluk" id="gunluk" tabindex="0"></pre>
+    </details>
+  </section>
+</main>
+
+<div class="kapandi" id="kapandi" hidden>
+  <div>
+    <h2>Panel kapatıldı</h2>
+    <p>Taramalar etkilenmedi, normal çalışmaya devam ediyor. Bu sekmeyi kapatabilirsin.</p>
+  </div>
+</div>
+<script src="/panel.js"></script>
+</body>
+</html>
