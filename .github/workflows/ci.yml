@@ -5,6 +5,10 @@ on:
     branches: [ main ]
   pull_request:
 
+# Testler yalnızca kodu okuyor; depoya yazma yetkisine gerek yok
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
