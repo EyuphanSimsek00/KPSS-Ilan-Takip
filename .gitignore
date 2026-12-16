@@ -1,5 +1,7 @@
 .venv/
 .env
+# Kişisel profil; depoda yalnızca profil.ornek.yaml var
+config/profil.yaml
 data/
 logs/
 __pycache__/
