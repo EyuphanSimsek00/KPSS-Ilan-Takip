@@ -1,8 +1,11 @@
 .venv/
 .env
+# Kişisel profil; depoda yalnızca profil.ornek.yaml var
+config/profil.yaml
 data/
 logs/
 __pycache__/
 .pytest_cache/
 # Yerel oturum notları ve araç çıktıları; depoya girmez
 .remember/
+.playwright-mcp/

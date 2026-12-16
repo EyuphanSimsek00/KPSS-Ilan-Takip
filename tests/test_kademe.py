@@ -1,5 +1,5 @@
-"""Kademe kurallarını rapordaki gerçek örneklerle sınıyoruz. Profil dosyası değiştiğinde bu testler
-kuralların hâlâ raporla tutarlı olduğunu gösteriyor."""
+"""Kademe kurallarını gerçek ilanlardan alınmış örneklerle sınıyoruz. Profil dosyası değiştiğinde bu testler
+kuralların hâlâ beklendiği gibi çalıştığını gösteriyor."""
 
 from pathlib import Path
 
@@ -10,7 +10,8 @@ from takip.kademe import degerlendir
 from takip.metin import son_basvuru_bul, tr_kucuk
 from takip.model import Ilan
 
-PROFIL = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "profil.yaml").read_text(encoding="utf-8"))
+# CI'da kişisel profil.yaml yok; kurallar örnek profille sınanıyor.
+PROFIL = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "profil.ornek.yaml").read_text(encoding="utf-8"))
 
 # Metin 300 karakterin altında kalırsa "okunamadı" sayılıyor; testlerde gerçekçi uzunluk için genel şartları ekliyoruz.
 GENEL = (" 657 sayılı Devlet Memurları Kanununun 48 inci maddesinde belirtilen genel şartları taşımak. "
@@ -50,7 +51,7 @@ def test_son_basvuru_araliktan():
     "İzmir Bornova Belediyesi 10 İşçi Alacak",
     "KOSGEB sözleşmeli bilişim personeli alacak",
 ])
-def test_rapordaki_D_ornekleri(baslik):
+def test_eleme_basligi_D_ornekleri(baslik):
     assert degerlendir(ilan(baslik, SAYISTAY), PROFIL).kademe == "D"
 
 

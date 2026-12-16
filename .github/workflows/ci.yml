@@ -1,0 +1,29 @@
+name: Testler
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+# Testler yalnızca kodu okuyor; depoya yazma yetkisine gerek yok
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Yerelde 3.14 kullanıyorum; CI'da da aynı sürüm çalışsın ki "bende çalışıyordu" farkı çıkmasın
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: 'pip'
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      # Testler ağa çıkmıyor ve Telegram'a bir şey göndermiyor; kurallar örnek profille sınanıyor
+      - name: Testler
+        run: python -X utf8 -m pytest -q

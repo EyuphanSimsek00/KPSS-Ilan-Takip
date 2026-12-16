@@ -1,4 +1,4 @@
-"""Bir ilanı rapordaki A/B/C/D kademelerine ayıran kurallar (rapor bölüm 3.3 ve 5).
+"""Bir ilanı A/B/C/D kademelerine ayıran kurallar.
 
 Temel ilke: emin olamadığımız ilanı atmıyoruz. Hedef ilde olup bölüm şartını metinden doğrulayamadığımız
 ilanlar "INCELE" olarak geliyor; yanlışlıkla bir A ilanını kaçırmak, birkaç gereksiz mesajdan çok daha pahalı.

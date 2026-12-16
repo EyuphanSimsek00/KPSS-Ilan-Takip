@@ -1,0 +1,150 @@
+# Örnek profil: Bilgisayar Programcılığı ön lisans mezunu, Ankara ve Kırıkkale'de iş arayan biri için.
+# Kendi profilini kurmak için bu dosyayı aynı klasöre profil.yaml adıyla kopyala ve listeleri kendine göre düzenle.
+# Kademe kararları tamamen bu dosyadaki listelerden çıkıyor;
+# bir unvanı ya da kurumu eklemek/çıkarmak için koda dokunmaya gerek yok.
+# Tüm kelimeler küçük harfle ve Türkçe karakterle yazılmalı (eşleştirme Türkçe küçük harfe çevirerek yapılıyor).
+
+puan:
+  tur: KPSSP93
+  deger: 80.0
+  gecerlilik: "Ekim 2028"   # bilgi amaçlı; kademe kararını etkilemiyor
+
+# Bu iller A/B kademesini belirliyor; geri kalan her il "diğer il" sayılıyor.
+hedef_iller: [ankara, kırıkkale]
+
+# ÖSYM nitelik kodları. Bu kodlardan biri geçiyorsa bölüm şartı tutuyor demektir.
+# 3249: Bilgisayar Programcılığı, 3001: tüm ön lisans programları.
+uygun_kodlar: ["3249", "3001"]
+# Bilişim alanında ama bu bölüme kapalı kodlar. Bunlar varken uygun_kodlar'dan hiçbiri yoksa kadro kapalı.
+kapali_kodlar: ["3246", "3247", "3248", "3253"]
+
+# Nitelik kodu verilmeyen ilanlarda bölüm şartı yazıyla geçiyor; bunlar da "uyuyor" sayılıyor.
+uygun_bolum_ifadeleri:
+  - bilgisayar programcılığı
+  - bilgisayar programlama
+  - bilgisayar teknolojisi ve programlama
+  - herhangi bir ön lisans
+  - ön lisans programlarının herhangi
+  - ön lisans programlarından herhangi
+  - herhangi bir önlisans
+  - en az ön lisans          # "en az ön lisans mezunu olmak" bölüm ayırmıyor, 3001 ile aynı anlamda
+  - en az önlisans
+
+onlisans_ifadeleri: [ön lisans, önlisans, ön-lisans, on lisans]
+puan_turu_ifadeleri: [kpssp93, kpss p93, kpss-p93, p93]
+
+# Bölümle örtüşen unvanlar (A ve C kademesi için).
+bilisim_unvanlari:
+  - programcı
+  - bilgisayar işletmeni
+  - veri hazırlama ve kontrol işletmeni
+  - veri hazırlama
+  - vhki
+  - bilgisayar teknisyeni
+  - bilişim teknisyeni
+  - bilgisayar teknikeri
+  - tekniker (bilgisayar)
+  - tekniker (bilgisayar programcılığı)
+  - yazılım
+
+# Alan tam örtüşmüyor ama hedef ilde kalmak için kabul edilen büro unvanları (B kademesi).
+buro_unvanlari:
+  - büro personeli
+  - büro memuru
+  - zabıt kâtibi
+  - zabıt katibi
+  - "re:memur(?!lar)"   # "Devlet Memurları Kanunu" her ilanda geçtiği için "memurlar" hariç tutuluyor
+  - sekreter
+  - tekniker
+
+# Başlıkta geçerse ilan doğrudan D: alanla ilgisiz ya da bu bölüme kapalı kadrolar.
+eleme_basliklari:
+  - işçi
+  - güvenlik görevlisi
+  - koruma ve güvenlik
+  - destek personeli
+  - hat bakım
+  - temizlik
+  - itfaiye
+  - zabıta
+  - hemşire
+  - ebe
+  - avukat
+  - uzman yardımcısı
+  - denetmen yardımcısı
+  - denetçi yardımcısı
+  - müfettiş yardımcısı
+  - akademik
+  - öğretim üyesi
+  - öğretim elemanı
+  - araştırma görevlisi
+  - doktor
+  - hekim
+  - şoför
+  - aşçı
+  - hizmetli
+  - mühendis
+  - psikolog
+  - sosyal çalışmacı
+  - pedagog
+  - bekçi
+  - sürekli işçi
+  - geçici işçi
+  - bilişim personeli   # sözleşmeli bilişim personeli mühendislik şartı istiyor, ön lisansa kapalı
+
+# Metinde geçerse uyarı olarak mesaja eklenir (ilanı elemez, sadece dikkat çeker).
+uyarilar:
+  askerlik: ["askerliğini yapmış", "askerlik hizmetini yapmış", "muaf olmak", "askerlikle ilişiği"]
+  yas_siniri: ["yaşını doldurmamış", "yaşından gün almamış", "yaşını geçmemiş"]
+  yabanci_dil: ["yds", "yökdil", "yabancı dil"]
+  tecrube: ["mesleki tecrübe", "iş deneyimi", "deneyimli", "tecrübe sahibi", "hizmet dökümü", "fiilen çalışmış"]
+  sertifika: ["sertifika"]
+  sinav: ["sözlü sınav", "yazılı sınav", "uygulamalı sınav"]
+
+# Merkez teşkilatı Ankara'da olan kurumlar. İlan metninde il adı hiç geçmese de Ankara sayılıyor.
+# Başka iller için de aynı şekilde "il: [kurumlar]" satırı eklenebilir.
+kurum_il:
+  ankara:
+    - ankara üniversitesi
+    - hacettepe üniversitesi
+    - gazi üniversitesi
+    - orta doğu teknik üniversitesi
+    - odtü
+    - ankara yıldırım beyazıt üniversitesi
+    - ankara hacı bayram veli üniversitesi
+    - ankara sosyal bilimler üniversitesi
+    - ankara müzik ve güzel sanatlar üniversitesi
+    - sağlık bilimleri üniversitesi
+    - kamu ihale kurumu
+    - kişisel verileri koruma kurumu
+    - sermaye piyasası kurulu
+    - kosgeb
+    - tika
+    - türk işbirliği ve koordinasyon ajansı
+    - yargıtay
+    - danıştay
+    - anayasa mahkemesi
+    - sayıştay
+    - adalet bakanlığı
+    - nükleer düzenleme kurumu
+    - rekabet kurumu
+    - milli güvenlik kurulu
+    - mgk genel sekreterliği
+    - yükseköğretim kurulu
+    - ölçme, seçme ve yerleştirme merkezi
+    - bilgi teknolojileri ve iletişim kurumu
+    - btk
+    - enerji piyasası düzenleme kurumu
+    - bankacılık düzenleme ve denetleme kurumu
+    - kamu denetçiliği kurumu
+    - türkiye büyük millet meclisi
+    - tbmm
+  kırıkkale:
+    - kırıkkale üniversitesi
+    - mke
+    - makine ve kimya endüstrisi
+
+# ÖSYM duyurularında bu ifadelerden biri geçerse 🚨 alarm gönderilir.
+osym_alarm:
+  zorunlu: [kpss]
+  herhangi: ["2026/2", "tercih kılavuzu", "tercihlerinin alınması", "yerleştirme sonuçları"]

@@ -1,4 +1,4 @@
-"""ÖSYM duyuruları — burada ilan aramıyoruz, KPSS-2026/2 tercih kılavuzunun çıktığı anı yakalıyoruz (rapor 3.4)."""
+"""ÖSYM duyuruları — burada ilan aramıyoruz, KPSS-2026/2 tercih kılavuzunun çıktığı anı yakalıyoruz."""
 
 import re
 from urllib.parse import urljoin

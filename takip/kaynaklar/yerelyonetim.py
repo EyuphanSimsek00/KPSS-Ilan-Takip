@@ -1,4 +1,4 @@
-"""Yerel Yönetimler Genel Müdürlüğü duyuruları — belediyelerin personel ilanları tek yerde (rapor 4.1)."""
+"""Yerel Yönetimler Genel Müdürlüğü duyuruları — belediyelerin personel ilanları tek yerde."""
 
 import re
 from urllib.parse import urljoin
