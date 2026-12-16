@@ -51,10 +51,11 @@ def test_eski_tarama_kotu_gorunur(veritabani):
     assert d["kacan"] is not None
 
 
-def test_hic_tarama_yoksa_kotu(veritabani):
+def test_bos_veritabaninda_kurulum_durumu(veritabani):
+    # --deneme ve bekçi veritabanını boş olarak oluşturuyor; bu "tarama kaçtı" değil, ilk kurulum sayılmalı.
     d = veri.durum()
-    assert d["saglik"] == "kotu"
-    assert d["son_tarama"] is None
+    assert d["saglik"] == "kurulum"
+    assert d["son_tarama"] is None and d["kacan"] is None
 
 
 def test_veritabani_yoksa_kurulum_durumu(tmp_path, monkeypatch):
