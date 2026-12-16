@@ -61,24 +61,29 @@ def _kaynak(satir) -> dict:
 def durum() -> dict:
     simdi = datetime.now()
     suruyor = tarama_suruyor()
-    db = baglan()
-    try:
-        son = bekci.son_tarama_oku(db)
-        kacan = bekci.kacan_tarama(son, simdi)
-        kaynaklar = [_kaynak(r) for r in db.execute(
-            "SELECT kaynak, ardisik_hata, son_basari, son_hata FROM kaynak_saglik ORDER BY kaynak")]
-        sayim = {k: {"toplam": 0, "bildirilen": 0} for k in KADEMELER}
-        for kademe, n, b in db.execute("SELECT kademe, COUNT(*), SUM(bildirildi) FROM ilanlar GROUP BY kademe"):
-            sayim[kademe] = {"toplam": n, "bildirilen": b or 0}
-    finally:
-        db.close()
+    son, kaynaklar = None, []
+    sayim = {k: {"toplam": 0, "bildirilen": 0} for k in KADEMELER}
+    # Veritabanı ilk taramada oluşuyor; dosya yokken salt okunur bağlantı hata verdiği için hiç açmıyoruz.
+    if YOL.exists():
+        db = baglan()
+        try:
+            son = bekci.son_tarama_oku(db)
+            kaynaklar = [_kaynak(r) for r in db.execute(
+                "SELECT kaynak, ardisik_hata, son_basari, son_hata FROM kaynak_saglik ORDER BY kaynak")]
+            for kademe, n, b in db.execute("SELECT kademe, COUNT(*), SUM(bildirildi) FROM ilanlar GROUP BY kademe"):
+                sayim[kademe] = {"toplam": n, "bildirilen": b or 0}
+        finally:
+            db.close()
+    # Hiç başarılı tarama yoksa bu bir arıza değil, ilk kurulum. --deneme ve bekçi de dosyayı boş olarak oluşturduğu için
+    # "dosya yok" yerine "tarama kaydı yok" koşuluna bakıyoruz; yoksa yeni kuran biri kırmızı "tarama kaçtı" hatası görürdü.
+    kacan = bekci.kacan_tarama(son, simdi) if son else None
 
     sorunlu = [k for k in kaynaklar if k["durum"] == "hata"]
     # Kaçan tarama en ağır durum: kullanıcı haberi hiç almamış olabilir. Tek tek kaynak hataları ise "dikkat".
     if kacan:
         saglik, baslik = "kotu", f"{kacan:%d.%m %H:%M} taraması yapılmamış"
     elif son is None:
-        saglik, baslik = "kotu", "Henüz hiç tarama kaydı yok"
+        saglik, baslik = "kurulum", "Henüz tarama yapılmadı"
     elif sorunlu:
         saglik, baslik = "dikkat", f"{len(sorunlu)} kaynak okunamıyor"
     else:
@@ -105,6 +110,8 @@ def ilanlar(kademe: str, limit: int = 100) -> list[dict]:
         kosul, arg = "kademe = ?", (kademe,)
     else:
         raise ValueError("geçersiz kademe")
+    if not YOL.exists():
+        return []
     db = baglan()
     try:
         satirlar = db.execute(

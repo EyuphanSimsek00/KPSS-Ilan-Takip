@@ -48,6 +48,8 @@ function durumCiz(d) {
   else if (d.saglik === "iyi") alt.push("Planlı taramalar zamanında yapılıyor, tüm kaynaklar okunuyor.");
   else if (d.saglik === "dikkat") alt.push("Tarama zamanında yapıldı ama bazı kaynaklar art arda okunamadı.");
   else if (d.kacan) alt.push("Bekçi bir sonraki kontrolünde taramayı kendisi başlatır.");
+  else if (d.saglik === "kurulum") alt.push("İlanlar ilk taramadan sonra burada görünür. Taramayı hemen başlatmak için proje klasöründe "
+    + ".venv\\Scripts\\python.exe -X utf8 -m takip komutunu çalıştır. Görev Zamanlayıcı kuruluysa bir sonraki planlı taramayı beklemek de yeter.");
   $("durum-alt").textContent = alt.join(" ");
   $("son-tarama").textContent = d.son_tarama ? `${tarih(d.son_tarama)} · ${goreli(d.son_tarama)}` : "kayıt yok";
   $("sonraki-tarama").textContent = tarih(d.sonraki_tarama);
