@@ -57,6 +57,18 @@ def test_hic_tarama_yoksa_kotu(veritabani):
     assert d["son_tarama"] is None
 
 
+def test_veritabani_yoksa_kurulum_durumu(tmp_path, monkeypatch):
+    # Projeyi yeni kuran biri paneli ilk taramadan önce açarsa hata değil yol gösteren bir durum görmeli.
+    yol = tmp_path / "takip.db"
+    monkeypatch.setattr(veri, "YOL", yol)
+    monkeypatch.setattr(veri, "KILIT", tmp_path / "tarama.kilit")
+    d = veri.durum()
+    assert d["saglik"] == "kurulum"
+    assert d["kaynaklar"] == [] and d["son_tarama"] is None
+    assert veri.ilanlar("onemli") == []
+    assert not yol.exists()  # panel veritabanını kendisi oluşturmamalı
+
+
 def test_ardisik_hata_esigi_kaynagi_hataya_cevirir(veritabani):
     vt.saglik_guncelle(veritabani, "kurum:Yargıtay", False, "zaman aşımı")
     vt.saglik_guncelle(veritabani, "memurlar", True)

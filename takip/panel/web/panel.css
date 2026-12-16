@@ -58,6 +58,8 @@ button { font: inherit; color: inherit; }
 .durum[data-saglik="iyi"] { --renk: var(--yesil); }
 .durum[data-saglik="dikkat"] { --renk: var(--turuncu); }
 .durum[data-saglik="kotu"] { --renk: var(--kirmizi); }
+/* İlk kurulumda henüz bir sorun yok, sadece tarama bekleniyor; kırmızı yerine bilgi rengi. */
+.durum[data-saglik="kurulum"] { --renk: var(--mavi); }
 .nabiz { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
 .nabiz span { width: 16px; height: 16px; border-radius: 50%; background: var(--renk); box-shadow: 0 0 18px var(--renk); }
 .nabiz::before {

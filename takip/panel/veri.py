@@ -61,6 +61,20 @@ def _kaynak(satir) -> dict:
 def durum() -> dict:
     simdi = datetime.now()
     suruyor = tarama_suruyor()
+    # Projeyi yeni kuran birinde veritabanı ilk taramada oluşuyor. Dosya yokken salt okunur bağlantı hata veriyor;
+    # bunu "sunucu hatası" diye göstermek yerine ne yapılacağını söyleyen ayrı bir durum dönüyoruz.
+    if not YOL.exists():
+        return {
+            "simdi": simdi.isoformat(timespec="seconds"),
+            "saglik": "kurulum",
+            "baslik": "Henüz tarama yapılmadı",
+            "suruyor": suruyor,
+            "son_tarama": None,
+            "kacan": None,
+            "sonraki_tarama": sonraki_tarama(simdi).isoformat(timespec="seconds"),
+            "kaynaklar": [],
+            "sayim": {k: {"toplam": 0, "bildirilen": 0} for k in KADEMELER},
+        }
     db = baglan()
     try:
         son = bekci.son_tarama_oku(db)
@@ -105,6 +119,8 @@ def ilanlar(kademe: str, limit: int = 100) -> list[dict]:
         kosul, arg = "kademe = ?", (kademe,)
     else:
         raise ValueError("geçersiz kademe")
+    if not YOL.exists():
+        return []
     db = baglan()
     try:
         satirlar = db.execute(
