@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 # Yerel oturum notları ve araç çıktıları; depoya girmez
 .remember/
+.playwright-mcp/
