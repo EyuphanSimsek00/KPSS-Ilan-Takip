@@ -60,7 +60,8 @@ def gunluk_ozet(kayitlar: list[tuple[Ilan, Degerlendirme]], baslik: str) -> str:
 
 def osym_alarmi(ilan: Ilan, profil: dict) -> str:
     # Kodlar profilden geliyor; kılavuzda filtrelenecek kodlar herkesin kendi bölümüne göre değişiyor.
-    kodlar = " + ".join(profil["uygun_kodlar"])
+    # YAML tırnaksız yazılan kodları sayı olarak okuyor; kademe kuralları bunu sorunsuz karşılıyor, burada da çökmesin
+    kodlar = " + ".join(str(k) for k in profil["uygun_kodlar"])
     return (
         f"🚨 <b>ÖSYM duyurusu</b>\n{escape(ilan.baslik)}\n🔗 <a href=\"{escape(ilan.url)}\">Duyuruyu aç</a>\n\n"
         "Kılavuz çıktıysa izlenecek adımlar:\n"

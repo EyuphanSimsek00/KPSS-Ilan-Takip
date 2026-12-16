@@ -33,3 +33,10 @@ def test_osym_alarmi_profildeki_kodlari_kullanir():
     metin = mesaj.osym_alarmi(ilan, profil)
     assert "4401 + 3001" in metin
     assert "3249" not in metin
+
+
+def test_osym_alarmi_tirnaksiz_kodlarda_cokmez():
+    # profil.yaml'da "uygun_kodlar: [4401, 3001]" yazılırsa YAML bunları sayı olarak okuyor.
+    profil = {**ORNEK, "uygun_kodlar": [4401, 3001]}
+    ilan = Ilan(kaynak="osym", baslik="KPSS-2026/2 Tercih Kılavuzu", url="https://www.osym.gov.tr/x")
+    assert "4401 + 3001" in mesaj.osym_alarmi(ilan, profil)
