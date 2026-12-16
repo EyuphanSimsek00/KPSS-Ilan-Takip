@@ -144,11 +144,34 @@ Bilgisayarı uykudan uyandırabilmesi için güç ayarlarında "Uyandırma zaman
 .venv\Scripts\python.exe -X utf8 -m takip              # normal tarama
 .venv\Scripts\python.exe -X utf8 -m takip --deneme     # göndermeden ve kaydetmeden dene, mesajları ekrana bas
 .venv\Scripts\python.exe -X utf8 -m takip --ozet       # haftalık özeti hemen gönder
-.venv\Scripts\python.exe -X utf8 -m takip.panel        # yerel paneli aç
+.venv\Scripts\python.exe -X utf8 -m takip.panel        # yerel paneli aç (ayrıntı: Paneli kullanma)
 .venv\Scripts\python.exe -m pytest                     # testler
 ```
 
 Günlük kayıtlar `logs/` klasöründe, görülen ilanlar `data/takip.db` dosyasında tutuluyor.
+
+## Paneli kullanma
+
+Panel, sistemin durumunu tarayıcıda gösteren küçük bir sayfa. Projeyle birlikte geliyor, ayrıca bir şey kurmak gerekmiyor.
+
+1. **İlk taramayı yap.** Panel bilgileri taramanın oluşturduğu `data/takip.db` dosyasından okuyor. Bu dosya ilk normal taramada oluşuyor:
+   ```powershell
+   .venv\Scripts\python.exe -X utf8 -m takip
+   ```
+   `--deneme` veritabanına yazmadığı için paneli doldurmaz. Görev Zamanlayıcı kuruluysa bir sonraki planlı taramayı beklemek de yeterli.
+   İlk taramadan önce açılan panel "Henüz tarama yapılmadı" der ve bu komutu gösterir.
+2. **Paneli aç.** En kolayı masaüstü kısayolu: `panel_kisayol.ps1` bir kez çalıştırılınca masaüstüne **KPSS Panel** kısayolu gelir.
+   Çift tıklayınca panel arka planda başlar ve tarayıcıda `http://127.0.0.1:8765` açılır; panel zaten açıksa ikinci kopya başlamaz, sadece sayfa açılır.
+   Kısayol istemiyorsan: `.venv\Scripts\python.exe -X utf8 -m takip.panel`
+3. **Sayfada neler var:**
+   - **Durum kartı:** sistem sağlıklı mı (yeşil/turuncu/kırmızı), son ve sonraki tarama zamanı. Planlı bir tarama kaçtıysa burada görünür.
+   - **İlanlar:** Önemli, A, B, İncele, Alarm ve D filtreleri. İlana tıklayınca ilanın kendi sayfası açılır; yanında bildirilip bildirilmediği yazar.
+   - **Kaynaklar:** okunamayan kaynaklar üstte, sorunsuzlar katlanmış hâlde.
+   - **Günlükler:** son tarama kayıtları. Telegram token'ı maskeli gösterilir.
+4. **Kapat.** Sayfadaki **Paneli Kapat** düğmesi yeterli. Hiç sekme açık değilse panel 30 dakika sonra kendiliğinden de kapanır.
+   Paneli açıp kapatmak taramaları etkilemez; panel veritabanına hiç yazmaz.
+
+Panel yalnızca bu bilgisayardan açılabilir (`127.0.0.1`); aynı ağdaki başka cihazlar erişemez. Panelde şifre olmadığı için bu bilerek böyle.
 
 ## Yol haritası
 
