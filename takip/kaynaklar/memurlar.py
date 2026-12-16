@@ -1,4 +1,4 @@
-"""ilan.memurlar.net — en hızlı toplayıcı (rapor 4.1)."""
+"""ilan.memurlar.net — en hızlı toplayıcı."""
 
 import json
 from urllib.parse import urljoin

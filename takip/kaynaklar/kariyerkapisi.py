@@ -1,4 +1,4 @@
-"""Kariyer Kapısı — kamu kurumlarının 4/B ve diğer işe alım ilanlarının resmî portalı (rapor 4.1).
+"""Kariyer Kapısı — kamu kurumlarının 4/B ve diğer işe alım ilanlarının resmî portalı.
 
 Site e-Devlet girişi istiyor ama sadece başvuru için. İlan listesi ve ilan metni, sitenin kendi sayfasının da
 kullandığı herkese açık servislerden ("...Public") geliyor. Tarayıcı açmaya (Playwright) gerek kalmıyor.

@@ -1,4 +1,4 @@
-"""Kurum sayfaları için tek bir genel toplayıcı (rapor 4.2).
+"""Kurum sayfaları için tek bir genel toplayıcı.
 
 Her kurumun sitesi farklı ama ortak nokta şu: bir duyuru listesi var ve personel ilanının link metninde
 "personel", "alım", "sözleşmeli" gibi kelimeler geçiyor. Kurum başına ayrı kod yazmak yerine liste sayfasındaki

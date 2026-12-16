@@ -23,7 +23,7 @@ kariyerkapisi:
 ilangov:
   aktif: false
 
-# Kurum sayfaları (rapor 4.2). Adresler 10.11.2026'da tek tek denendi.
+# Kurum sayfaları. Adresler 10.11.2026'da tek tek denendi.
 # "ad" alanı mesajda görünüyor ve il tespitinde kullanılıyor; il adı geçmeyen kurumlar profil.yaml → kurum_il listesinde olmalı.
 # Bir kurumu geçici kapatmak için satırına "aktif: false" ekle.
 kurumlar:

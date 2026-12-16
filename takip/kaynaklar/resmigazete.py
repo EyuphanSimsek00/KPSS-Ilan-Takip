@@ -1,4 +1,4 @@
-"""Resmî Gazete İlân Bölümü — üniversite ve kurum alım ilanlarının hukuken geçerli metni (rapor 4.1).
+"""Resmî Gazete İlân Bölümü — üniversite ve kurum alım ilanlarının hukuken geçerli metni.
 
 Günlük ilan sayfaları /ilanlar/eskiilanlar/YYYY/MM/YYYYMMDD-N.htm adresinde. N her gün değişebiliyor
 (yargı ilanları, artırma-eksiltme, çeşitli ilanlar...), o yüzden bölüm numarasına değil başlığa bakıyoruz:

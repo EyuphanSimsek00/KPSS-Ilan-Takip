@@ -38,6 +38,15 @@ def yaml_oku(ad: str) -> dict:
         return yaml.safe_load(f)
 
 
+def profil_oku() -> dict:
+    # Kişisel profil depoya girmiyor, sadece örneği var. İlk kurulumda kopyalanmadıysa
+    # FileNotFoundError yerine ne yapılacağını söyleyen bir hata daha işe yarıyor.
+    if not (KOK / "config" / "profil.yaml").exists():
+        raise SystemExit("config/profil.yaml bulunamadı. config/profil.ornek.yaml dosyasını profil.yaml adıyla "
+                         "kopyalayıp kendi bölümüne, iline ve unvanlarına göre düzenle.")
+    return yaml_oku("profil.yaml")
+
+
 def gunluk_kur():
     (KOK / "logs").mkdir(exist_ok=True)
     logging.basicConfig(
@@ -169,7 +178,7 @@ def kaynak_listesi(kaynak_ayar: dict):
 
 def calistir(deneme: bool, ozet_zorla: bool, yoklama_zorla: bool = False):
     load_dotenv(KOK / ".env")
-    profil, kaynak_ayar = yaml_oku("profil.yaml"), yaml_oku("kaynaklar.yaml")
+    profil, kaynak_ayar = profil_oku(), yaml_oku("kaynaklar.yaml")
     gonder = Gonderici(deneme)
     if not deneme and not telegram.ayarli_mi():
         log.error(".env içinde Telegram ayarı yok; önce --deneme ile çalıştır ya da .env'i doldur.")
@@ -202,7 +211,7 @@ def calistir(deneme: bool, ozet_zorla: bool, yoklama_zorla: bool = False):
             if d.kademe == "ALARM":
                 # İlk çalıştırmada eski ÖSYM duyuruları alarm sayılmasın; sadece bundan sonra çıkanlar önemli.
                 if not ilk_calisma and not kaynak_yeni:
-                    gonder(mesaj.osym_alarmi(ilan))
+                    gonder(mesaj.osym_alarmi(ilan, profil))
                     bildir = True
             elif kaynak_yeni and not (d.kademe in ("A", "B") and ilan.son_basvuru):
                 pass

@@ -58,13 +58,15 @@ def gunluk_ozet(kayitlar: list[tuple[Ilan, Degerlendirme]], baslik: str) -> str:
     return "\n\n".join(bloklar)
 
 
-def osym_alarmi(ilan: Ilan) -> str:
+def osym_alarmi(ilan: Ilan, profil: dict) -> str:
+    # Kodlar profilden geliyor; kılavuzda filtrelenecek kodlar herkesin kendi bölümüne göre değişiyor.
+    kodlar = " + ".join(profil["uygun_kodlar"])
     return (
         f"🚨 <b>ÖSYM duyurusu</b>\n{escape(ilan.baslik)}\n🔗 <a href=\"{escape(ilan.url)}\">Duyuruyu aç</a>\n\n"
-        "Kılavuz çıktıysa rapor 3.4'teki adımlar:\n"
+        "Kılavuz çıktıysa izlenecek adımlar:\n"
         "1. Genel Bilgiler: puan yılı, tercih hakkı\n"
-        "2. Nitelik kodları: 3249 hâlâ 1121'i kapsıyor mu?\n"
-        "3. Tablo-2'yi 3249 + 3001 ile filtrele\n"
+        "2. Nitelik kodları: kodların kapsamı değişmiş mi?\n"
+        f"3. Tablo-2'yi {escape(kodlar)} ile filtrele\n"
         "4. Her kadro için Özel Koşullar (askerlik, yaş...)\n"
         "5. Geçmiş tabanlarla karşılaştır\n"
         "6. A/B/C/D'ye ayır, D'yi yazma\n"
